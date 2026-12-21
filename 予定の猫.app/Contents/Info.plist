@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0">
+<dict>
+    <key>CFBundleIdentifier</key>
+    <string>jp.nekojuku.calendar-cat</string>
+    <key>CFBundleExecutable</key>
+    <string>calendar-cat</string>
+    <key>CFBundleName</key>
+    <string>予定の猫</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>LSUIElement</key>
+    <true/>
+    <key>NSCalendarsFullAccessUsageDescription</key>
+    <string>次の予定の名前と開始時刻を表示します。予定の追加や変更はしません。</string>
+</dict>
+</plist>

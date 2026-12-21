@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>わたしの頁</title>
+  <style>
+    body { padding-bottom: 54px; }
+
+    .cat-path {
+      position: fixed;
+      right: 58px;
+      bottom: max(4px, env(safe-area-inset-bottom));
+      left: 6px;
+      height: 44px;
+      pointer-events: none;
+      z-index: 1;
+      --walking: running;
+    }
+
+    .cat-path:is([data-open], :has(.walking-cat:focus-visible)) { --walking: paused; }
+
+    @media (hover: hover) {
+      .cat-path:hover { --walking: paused; }
+    }
+
+    .walking-cat {
+      position: absolute;
+      left: 0;
+      width: 52px;
+      height: 44px;
+      padding: 0;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      cursor: pointer;
+      pointer-events: auto;
+      animation: cat-cross 24s linear infinite;
+      animation-play-state: var(--walking);
+    }
+
+    .walking-cat:focus-visible { outline: 2px solid #765139; }
+
+    .walking-cat svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+      animation: cat-turn 24s steps(1, end) infinite;
+      animation-play-state: var(--walking);
+    }
+
+    .cat-paw {
+      transform-box: fill-box;
+      transform-origin: center top;
+      animation: cat-step .32s ease-in-out infinite alternate;
+      animation-play-state: var(--walking);
+    }
+
+    .cat-paw:nth-child(even) { animation-direction: alternate-reverse; }
+
+    .cat-note {
+      position: fixed;
+      z-index: 2;
+      bottom: max(52px, calc(env(safe-area-inset-bottom) + 48px));
+      box-sizing: border-box;
+      max-width: min(18rem, calc(100vw - 16px));
+      max-height: 60vh;
+      overflow: auto;
+      padding: .65rem .85rem;
+      border: 1px solid #26211e;
+      border-radius: 12px;
+      background: #fff9ee;
+      color: #26211e;
+      overflow-wrap: anywhere;
+    }
+
+    .cat-note::after {
+      content: "";
+      position: fixed;
+      bottom: max(48px, calc(env(safe-area-inset-bottom) + 44px));
+      left: var(--cat-center);
+      width: 7px;
+      height: 7px;
+      border-right: 1px solid #26211e;
+      border-bottom: 1px solid #26211e;
+      background: #fff9ee;
+      transform: translateX(-50%) rotate(45deg);
+    }
+
+    @keyframes cat-cross { 50% { left: 100%; } }
+    @keyframes cat-turn { 50%, 100% { transform: scaleX(-1); } }
+    @keyframes cat-step {
+      from { transform: rotate(-20deg); }
+      to { transform: rotate(20deg); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .walking-cat, .walking-cat svg, .cat-paw { animation: none; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <section aria-labelledby="weather-title">
+      <h2 id="weather-title">東京の今日の天気</h2>
+      <p id="tokyo-weather" role="status">天気を取得中…</p>
+      <small>天気データ提供 <a href="https://open-meteo.com/">Open-Meteo</a></small>
+    </section>
+    <h1>わたしの頁</h1>
+    <h2>好きな物</h2>
+    <ul>
+      <li>猫</li>
+      <li>文庫本</li>
+      <li>あたたかいお茶</li>
+    </ul>
+    <h2>今作りたい物</h2>
+    <p>読んだ本を一冊ずつ記録する小さな道具。</p>
+    <h2>さいきんの覚え書き</h2>
+    <ul id="recent-notes">
+      <li>2026-12-21 はじめて道具を作った</li>
+    </ul>
+  </main>
+  <div class="cat-path">
+    <button class="walking-cat" type="button" aria-label="猫の覚え書き"
+      aria-controls="cat-note" aria-expanded="false">
+      <svg viewBox="0 0 52 44" aria-hidden="true">
+        <path d="M15 28C5 30 2 23 6 15" fill="none" stroke="#211e20"
+          stroke-width="3" stroke-linecap="round"/>
+        <g fill="none" stroke-linecap="round" stroke-width="3">
+          <path class="cat-paw" d="M17 31v7" stroke="#49434a"/>
+          <path class="cat-paw" d="M22 31v7" stroke="#211e20"/>
+          <path class="cat-paw" d="M32 30v8" stroke="#49434a"/>
+          <path class="cat-paw" d="M36 29v9" stroke="#211e20"/>
+        </g>
+        <ellipse cx="25" cy="27" rx="14" ry="8" fill="#211e20"/>
+        <path d="m31 21 1-10 7 5 6-5 1 10c3 8-1 11-8 11s-10-5-7-11z" fill="#211e20"/>
+        <path d="m34 15 3 3h-3zm9 0 1 3h-3z" fill="#9b777c"/>
+        <circle cx="37" cy="23" r="1.2" fill="#ffe28b"/>
+        <circle cx="44" cy="23" r="1.2" fill="#ffe28b"/>
+      </svg>
+    </button>
+  </div>
+  <div id="cat-note" class="cat-note" role="status" hidden></div>
+  <script>
+    const tokyoWeather = document.querySelector('#tokyo-weather');
+    const forecastUrl = new URL('https://api.open-meteo.com/v1/forecast');
+    forecastUrl.search = new URLSearchParams({
+      latitude: '35.6762',
+      longitude: '139.6503',
+      timezone: 'Asia/Tokyo',
+      forecast_days: '1',
+      temperature_unit: 'celsius',
+      current: 'temperature_2m',
+      daily: 'weather_code,temperature_2m_max,temperature_2m_min'
+    });
+    const weatherNames = {
+      0: '快晴', 1: '晴れ', 2: '一部曇り', 3: '曇り',
+      45: '霧', 48: '着氷性の霧',
+      51: '霧雨', 53: '霧雨', 55: '強い霧雨',
+      56: '着氷性の霧雨', 57: '着氷性の霧雨',
+      61: '小雨', 63: '雨', 65: '強い雨',
+      66: '着氷性の雨', 67: '着氷性の雨',
+      71: '小雪', 73: '雪', 75: '大雪', 77: '細かい雪',
+      80: 'にわか雨', 81: 'にわか雨', 82: '強いにわか雨',
+      85: 'にわか雪', 86: '強いにわか雪',
+      95: '雷雨', 96: 'ひょうを伴う雷雨', 99: 'ひょうを伴う雷雨'
+    };
+    const temperature = new Intl.NumberFormat('ja-JP', {maximumFractionDigits: 1});
+
+    async function loadTokyoWeather() {
+      tokyoWeather.textContent = '天気を取得中…';
+      try {
+        const response = await fetch(forecastUrl, {
+          cache: 'no-store',
+          credentials: 'omit',
+          referrerPolicy: 'no-referrer'
+        });
+        if (!response.ok) throw new Error('Weather request failed');
+
+        const {current, daily} = await response.json();
+        const code = daily?.weather_code?.[0];
+        const now = current?.temperature_2m;
+        const high = daily?.temperature_2m_max?.[0];
+        const low = daily?.temperature_2m_min?.[0];
+        if (![code, now, high, low].every(Number.isFinite)) {
+          throw new Error('Weather data incomplete');
+        }
+        tokyoWeather.textContent = [
+          weatherNames[code] ?? '天気不明',
+          `現在 ${temperature.format(now)}℃`,
+          `最高 ${temperature.format(high)}℃`,
+          `最低 ${temperature.format(low)}℃`
+        ].join(' ／ ');
+      } catch {
+        tokyoWeather.textContent = '東京の天気を取得できませんでした。';
+      }
+    }
+
+    loadTokyoWeather();
+    window.addEventListener('pageshow', event => {
+      if (event.persisted) loadTokyoWeather();
+    });
+  </script>
+  <script>
+    const cat = document.querySelector('.walking-cat');
+    const catPath = cat.parentElement;
+    const bubble = document.querySelector('#cat-note');
+
+    function positionBubble() {
+      const bounds = cat.getBoundingClientRect();
+      const center = bounds.left + bounds.width / 2;
+      const width = bubble.offsetWidth;
+      const edge = document.documentElement.clientWidth;
+      bubble.style.left = Math.max(8, Math.min(center - width / 2, edge - width - 8)) + 'px';
+      bubble.style.setProperty('--cat-center', center + 'px');
+    }
+
+    function closeBubble() {
+      bubble.hidden = true;
+      cat.setAttribute('aria-expanded', 'false');
+      catPath.removeAttribute('data-open');
+    }
+
+    cat.addEventListener('click', () => {
+      if (!bubble.hidden) {
+        closeBubble();
+        return;
+      }
+      const notes = Array.from(document.querySelectorAll('#recent-notes > li'),
+        note => note.textContent.trim()).filter(Boolean);
+      if (!notes.length) return;
+
+      catPath.setAttribute('data-open', '');
+      bubble.textContent = notes[Math.floor(Math.random() * notes.length)];
+      bubble.hidden = false;
+      positionBubble();
+      cat.setAttribute('aria-expanded', 'true');
+    });
+
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && !bubble.hidden) closeBubble();
+    });
+    window.addEventListener('resize', () => {
+      if (!bubble.hidden) positionBubble();
+    });
+  </script>
+</body>
+</html>
